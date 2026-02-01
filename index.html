@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Outline Key Generator</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        body { background-color: #1a202c; color: white; font-family: sans-serif; }
+        .btn-grad {background-image: linear-gradient(to right, #1FA2FF 0%, #12D8FA 51%, #1FA2FF 100%);}
+        .btn-grad:hover { background-position: right center; }
+    </style>
+</head>
+<body class="flex flex-col items-center justify-center min-h-screen p-4">
+
+    <!-- Header -->
+    <div class="text-center mb-8">
+        <h1 class="text-3xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-blue-400 to-teal-400">
+            Outline VPN
+        </h1>
+        <p class="text-gray-400 text-sm mt-2">Nyunt Zaw AI Official</p>
+    </div>
+
+    <!-- Status Card -->
+    <div class="bg-gray-800 p-6 rounded-2xl shadow-lg w-full max-w-sm mb-6 border border-gray-700">
+        <div class="flex justify-between items-center mb-4">
+            <span class="text-gray-400">User ID</span>
+            <span id="user-id" class="font-mono text-yellow-400">Loading...</span>
+        </div>
+        <div class="flex justify-between items-center">
+            <span class="text-gray-400">Daily Limit</span>
+            <span class="bg-green-900 text-green-300 text-xs px-2 py-1 rounded-full">Active</span>
+        </div>
+    </div>
+
+    <!-- Main Action -->
+    <div id="action-area" class="w-full max-w-sm text-center">
+        <button onclick="generateKey()" class="btn-grad text-white font-bold py-4 px-8 rounded-xl w-full shadow-lg transform transition hover:scale-105 active:scale-95">
+            🔑 Generate New Key
+        </button>
+        <p id="status-msg" class="text-gray-500 text-xs mt-4">One tap to connect securely.</p>
+    </div>
+
+    <!-- Result Area (Hidden initially) -->
+    <div id="result-area" class="hidden w-full max-w-sm bg-gray-800 p-6 rounded-2xl border border-blue-500 mt-4">
+        <p class="text-green-400 font-bold mb-2">✅ Key Generated!</p>
+        <div class="bg-black p-3 rounded-lg break-all text-xs font-mono text-gray-300 mb-4" id="key-text">
+            ss://...
+        </div>
+        <button onclick="copyKey()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded-lg w-full mb-2">
+            📋 Copy Key
+        </button>
+        <button onclick="location.reload()" class="text-gray-400 text-sm underline">Generate Another</button>
+    </div>
+
+    <script>
+        const tg = window.Telegram.WebApp;
+        tg.expand(); // Full screen
+
+        const userId = tg.initDataUnsafe?.user?.id || "Guest";
+        document.getElementById('user-id').innerText = userId;
+
+        async function generateKey() {
+            if (userId === "Guest") {
+                alert("Please open this from Telegram!");
+                return;
+            }
+
+            const btn = document.querySelector('button');
+            const status = document.getElementById('status-msg');
+            
+            btn.disabled = true;
+            btn.innerText = "Generating...";
+            status.innerText = "Contacting server...";
+
+            try {
+                const response = await fetch('/api/generate', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ user_id: userId })
+                });
+                const data = await response.json();
+
+                if (data.status === 'success') {
+                    document.getElementById('action-area').classList.add('hidden');
+                    document.getElementById('result-area').classList.remove('hidden');
+                    document.getElementById('key-text').innerText = data.access_url;
+                    tg.HapticFeedback.notificationOccurred('success');
+                } else {
+                    alert(data.message);
+                    tg.HapticFeedback.notificationOccurred('error');
+                }
+            } catch (e) {
+                alert("Error: " + e);
+            } finally {
+                btn.disabled = false;
+                btn.innerText = "🔑 Generate New Key";
+                status.innerText = "One tap to connect securely.";
+            }
+        }
+
+        function copyKey() {
+            const text = document.getElementById('key-text').innerText;
+            navigator.clipboard.writeText(text);
+            tg.showPopup({message: 'Key Copied! Paste it in Outline App.'});
+        }
+    </script>
+</body>
+</html>
